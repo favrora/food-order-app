@@ -58,10 +58,6 @@ const CategoryList = () => {
         <CategoryModal
           categories={categories}
           selectedCategory={selectedCategory}
-          onSelect={(category) => {
-            dispatch(setCategory(category));
-            closeModal();
-          }}
           onClose={closeModal}
         />
       )}

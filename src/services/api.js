@@ -1,43 +1,61 @@
-import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
+import { createApi, fakeBaseQuery } from '@reduxjs/toolkit/query/react';
 import { getCachedData, setCachedData } from './cache';
 
-const API_URL = import.meta.env.VITE_API_URL;
-const HEADERS = {
-  'x-rapidapi-host': import.meta.env.VITE_RAPIDAPI_HOST,
-  'x-rapidapi-key': import.meta.env.VITE_RAPIDAPI_KEY,
-};
+const API_URL = 'https://dummyjson.com/';
 
-const fetchWithCache = async (endpoint) => {
-  const url = API_URL + endpoint;
+const fetchWithCache = async (endpoint, transform = (data) => data) => {
+  const url = new URL(endpoint, API_URL).toString();
   const cachedData = getCachedData(url);
 
   if (cachedData) return cachedData;
 
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`API request failed (${response.status})`);
+
+  const data = transform(await response.json());
+  setCachedData(url, data);
+
+  return data;
+};
+
+const asQueryResult = async (request) => {
   try {
-    const response = await fetch(url, { headers: HEADERS });
-    if (!response.ok) throw new Error(`API error: ${response.status}`);
-
-    const data = await response.json();
-    setCachedData(url, data);
-
-    return data;
+    return { data: await request() };
   } catch (error) {
-    console.error('Error fetching data:', error);
-    return [];
+    return {
+      error: {
+        status: 'FETCH_ERROR',
+        error: error instanceof Error ? error.message : 'Request failed',
+      },
+    };
   }
 };
 
+export const normalizeRecipes = ({ recipes = [] }) =>
+  recipes.map((recipe) => ({
+    id: recipe.id,
+    name: recipe.name,
+    french_name: `${recipe.cuisine} cuisine`,
+    rating_quality: Math.max(4.5, recipe.caloriesPerServing / 50).toFixed(2),
+    image: recipe.image,
+  }));
+
 export const api = createApi({
   reducerPath: 'api',
-  baseQuery: fetchBaseQuery({ baseUrl: API_URL }),
+  baseQuery: fakeBaseQuery(),
   endpoints: (builder) => ({
     getCategories: builder.query({
-      queryFn: () => fetchWithCache('getCategories').then((data) => ({ data })),
+      queryFn: () => asQueryResult(() => fetchWithCache('recipes/tags')),
     }),
 
     getProductsByCategory: builder.query({
       queryFn: (category) =>
-        fetchWithCache(`category/${category}`).then((data) => ({ data })),
+        asQueryResult(() =>
+          fetchWithCache(
+            `recipes/tag/${encodeURIComponent(category)}`,
+            normalizeRecipes
+          )
+        ),
     }),
 
     createOrder: builder.mutation({

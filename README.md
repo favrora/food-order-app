@@ -1,52 +1,60 @@
 # Food Order App
 
-Food Order App is a simple demo React application for ordering food with the ability to select a category, add products to the cart and place an order.
+A responsive React ordering experience that demonstrates production-oriented state management, API caching, validation, progressive loading, and a complete cart-to-checkout flow.
 
-## Demo
+[Live demo](https://food-order-appx.netlify.app/)
 
-Demo url: [`https://food-order-appx.netlify.app/`](https://food-order-appx.netlify.app/)
+![Food Order App preview](./public/demo.jpg)
 
-<p>
-  <img src="https://github.com/favrora/food-order-app/blob/master/public/demo.jpg?raw=true" width="60%">
-</p>
+## Highlights
 
-## Features
+- Category-based recipe browsing with progressive loading via `IntersectionObserver`
+- RTK Query data fetching with a 24-hour local cache
+- Persistent cart, location, and category state
+- Validated checkout and international phone-number handling
+- Simulated order creation and status polling
+- Responsive Tailwind CSS interface
+- No client-side API secrets or account setup required
 
-- **Lazy loading** for products when selecting categories. The frontend displays 10 products at the beginning and starts loading 5 at a time as the page is scrolled. This helps reduce the load on the browser and speed up the app since there can be hundreds of products for each category
+## Stack
 
-- **Caching of API calls.** Each API result is cached in localStorage with an expiration of 1 day. After a day, the cache is reset and the frontend requests the data again if the mode is opened. The cache expiration can be changed in the config.js file. When big changes eventually happen, we need send to the frontend that the cache is no longer valid and the data needs to be requested again.
+- React 19
+- Redux Toolkit and RTK Query
+- Tailwind CSS 4
+- Vite 8
+- Vitest and ESLint
+- DummyJSON Recipes API
 
-- **Order Status Polling.** The order status is automatically updated with RTK Query's polling mechanism, reducing unnecessary API calls and keeping the user informed in real-time.
+## Architecture
 
-- **Persistent Cart and Selected Category.** The cart state and selected category are stored in localStorage, so users don’t lose their selections after a page refresh or closing the browser.
+```text
+src/
+  components/   Reusable ordering and cart UI
+  layout/       Application shell
+  modals/       Category, checkout, and location flows
+  redux/        Store and feature state
+  services/     API normalization and local caching
+```
 
-- **Strict ESLint & Prettier Configuration.** The project enforces consistent coding standards using ESLint + Prettier, helping to prevent bugs and maintain clean code.
+Remote responses are normalized at the service boundary, so UI components operate on a stable product shape. Server data remains in RTK Query while user-owned state such as the cart and location stays in focused Redux slices.
 
-- **Optimized Component Structure.** The project is structured to separate global layout components (Header, Cart), reusable modals, and main UI components, making it easy to scale and maintain.
+## Run Locally
 
-### Built With
+Requires Node.js 20.19+ or 22.12+.
 
-- React.js
-- Redux
-- Tailwind CSS
-- Prettier
-- Vite
+```bash
+npm ci
+npm run dev
+```
 
-## Getting Started
+No environment variables are required.
 
-To get a local copy up and running follow these simple steps.
+## Quality Checks
 
-### Installation
+```bash
+npm run lint
+npm test
+npm run build
+```
 
-1. Clone the repo
-   ```sh
-   git clone https://github.com/favrora/food-order-app.git
-   ```
-2. From the root, install NPM packages
-   ```sh
-   npm install
-   ```
-3. Start the vite app:
-   ```sh
-   npm run dev
-   ```
+The same checks run automatically in GitHub Actions for every push and pull request.

@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useId } from 'react';
 import { useSelector } from 'react-redux';
 import { useGetOrderStatusQuery } from '../services/api';
 import PropTypes from 'prop-types';
@@ -6,27 +6,26 @@ import successIcon from '../assets/icons/success.svg';
 import arrowBackIcon from '../assets/icons/arrow-back.svg';
 import checkmarkBrandIcon from '../assets/icons/checkmark-brand.svg';
 
+const createOrderId = (reactId) => {
+  const hash = [...reactId].reduce(
+    (value, character) => (value * 31 + character.charCodeAt(0)) % 900,
+    0
+  );
+
+  return `CZ${String(hash + 100)}QR`;
+};
+
 const OrderStatus = ({ onClose }) => {
   const selectedAddress = useSelector((state) => state.location);
 
-  const orderId = useMemo(
-    () => `CZ${Math.floor(10000000 + Math.random() * 90000000)}QR`,
-    []
-  );
+  const orderId = createOrderId(useId());
 
   // Checking order status every 5 seconds
-  const { data, refetch } = useGetOrderStatusQuery(orderId, {
+  const { data } = useGetOrderStatusQuery(orderId, {
     pollingInterval: 5000,
   });
 
   const status = data?.status || 0;
-
-  useEffect(() => {
-    // If the API returned that the order was successful, then stop polling
-    if (data?.status === 1) return;
-
-    refetch();
-  }, [data, refetch]);
 
   return (
     <div className="fixed inset-0 bg-white flex flex-col items-center p-6 h-[100vh] overflow-y-auto custom-scrollbar">

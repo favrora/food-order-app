@@ -1,8 +1,21 @@
 import { createSlice } from '@reduxjs/toolkit';
 
 const loadCartFromStorage = () => {
-  const storedCart = localStorage.getItem('cart');
-  return storedCart ? JSON.parse(storedCart) : { items: [], total: 0 };
+  try {
+    const storedCart = localStorage.getItem('cart');
+    const parsedCart = storedCart ? JSON.parse(storedCart) : null;
+
+    if (Array.isArray(parsedCart?.items)) {
+      return {
+        items: parsedCart.items,
+        total: Number(parsedCart.total) || 0,
+      };
+    }
+  } catch {
+    localStorage.removeItem('cart');
+  }
+
+  return { items: [], total: 0 };
 };
 
 const saveCartToStorage = (state) => {

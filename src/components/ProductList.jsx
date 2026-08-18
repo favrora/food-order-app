@@ -12,6 +12,12 @@ import minusIcon from '../assets/icons/minus.svg';
 import placeholderImage from '../assets/images/placeholder.jpg';
 
 const ProductList = ({ category }) => {
+  if (!category) return <p>Select a category</p>;
+
+  return <ProductResults key={category} category={category} />;
+};
+
+const ProductResults = ({ category }) => {
   const dispatch = useDispatch();
   const cartItems = useSelector((state) => state.cart.items);
   const {
@@ -21,12 +27,8 @@ const ProductList = ({ category }) => {
   } = useGetProductsByCategoryQuery(category, { skip: !category });
 
   const observerRef = useRef(null);
-  const [visibleProducts, setVisibleProducts] = useState([]);
-
-  // Loading the first 10 products at once
-  useEffect(() => {
-    if (products) setVisibleProducts(products.slice(0, 10));
-  }, [products]);
+  const [visibleCount, setVisibleCount] = useState(10);
+  const visibleProducts = products?.slice(0, visibleCount) ?? [];
 
   const handleAddToCart = useCallback(
     (product) => dispatch(addToCart(product)),
@@ -40,15 +42,12 @@ const ProductList = ({ category }) => {
 
   // Loading more products when scrolling
   useEffect(() => {
-    if (!products || visibleProducts.length >= products.length) return;
+    if (!products || visibleCount >= products.length) return;
 
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
-          setVisibleProducts((prev) => [
-            ...prev,
-            ...products.slice(prev.length, prev.length + 5),
-          ]);
+          setVisibleCount((count) => Math.min(count + 5, products.length));
         }
       },
       { rootMargin: '100px' }
@@ -57,7 +56,7 @@ const ProductList = ({ category }) => {
     if (observerRef.current) observer.observe(observerRef.current);
 
     return () => observer.disconnect();
-  }, [visibleProducts, products]);
+  }, [visibleCount, products]);
 
   const cartItemsMap = useMemo(() => {
     return cartItems.reduce((acc, item) => {
@@ -66,20 +65,19 @@ const ProductList = ({ category }) => {
     }, {});
   }, [cartItems]);
 
-  if (!category) return <p>Select a category</p>;
   if (isLoading) return <p>Loading products...</p>;
   if (error) return <p>Error loading products.</p>;
 
   return (
     <div className="flex flex-col gap-4 p-4">
       {visibleProducts.map(
-        ({ name, french_name, rating_quality, image }, index) => {
+        ({ id, name, french_name, rating_quality, image }) => {
           const quantity = cartItemsMap[name] || 0;
           const inCart = quantity > 0;
 
           return (
             <div
-              key={`${name}-${index}`}
+              key={id}
               className={`p-1 custom-boxShadow bg-white rounded-[18px] flex items-center border-2 gap-4 ${
                 inCart ? 'border-brandYellow' : 'border-transparent'
               }`}
@@ -102,7 +100,7 @@ const ProductList = ({ category }) => {
                       €{Number(rating_quality).toFixed(2)}
                     </p>
                     <p className="text-lg font-semibold text-gray-500 opacity-60 line-through">
-                      €6.00
+                      €{(Number(rating_quality) * 1.2).toFixed(2)}
                     </p>
                   </div>
 
@@ -158,18 +156,8 @@ const QuantityInput = ({
   quantity,
   dispatch,
 }) => {
-  const [inputValue, setInputValue] = useState(quantity > 0 ? quantity : '');
-
-  useEffect(() => {
-    setInputValue(quantity > 0 ? quantity : '');
-  }, [quantity]);
-
-  const handleQuantityChange = (e) => {
-    setInputValue(e.target.value);
-  };
-
-  const handleQuantityBlur = () => {
-    const parsedValue = parseInt(inputValue, 10);
+  const handleQuantityBlur = (event) => {
+    const parsedValue = parseInt(event.target.value, 10);
 
     if (Number.isNaN(parsedValue) || parsedValue <= 0) {
       dispatch(clearItemFromCart(name));
@@ -182,10 +170,10 @@ const QuantityInput = ({
 
   return (
     <input
+      key={quantity}
       type="number"
       min="1"
-      value={inputValue}
-      onChange={handleQuantityChange}
+      defaultValue={quantity > 0 ? quantity : ''}
       onBlur={handleQuantityBlur}
       className="w-12 text-center text-2xl font-semibold border border-gray-300 rounded-md"
     />
@@ -194,6 +182,10 @@ const QuantityInput = ({
 
 ProductList.propTypes = {
   category: PropTypes.string,
+};
+
+ProductResults.propTypes = {
+  category: PropTypes.string.isRequired,
 };
 
 QuantityInput.propTypes = {

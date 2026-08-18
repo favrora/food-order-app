@@ -1,8 +1,6 @@
 import { createSlice } from '@reduxjs/toolkit';
 
-const initialState = localStorage.getItem('selectedLocation')
-  ? localStorage.getItem('selectedLocation')
-  : null;
+const initialState = localStorage.getItem('selectedLocation') ?? '';
 
 const locationSlice = createSlice({
   name: 'location',
@@ -14,7 +12,7 @@ const locationSlice = createSlice({
     },
     clearLocation: () => {
       localStorage.removeItem('selectedLocation');
-      return null;
+      return '';
     },
   },
 });

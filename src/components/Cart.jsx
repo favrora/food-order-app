@@ -22,9 +22,7 @@ const Cart = () => {
         </button>
       </div>
 
-      {isCheckout && (
-        <CheckoutForm onClose={closeCheckout} onSubmit={closeCheckout} />
-      )}
+      {isCheckout && <CheckoutForm onClose={closeCheckout} />}
     </>
   );
 };

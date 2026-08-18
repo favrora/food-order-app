@@ -1,7 +1,6 @@
-import { useEffect, useCallback } from 'react';
+import { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { setCategory } from './redux/slices/categorySlice';
-import { useGetCategoriesQuery } from './services/api';
 import { loadCart } from './redux/slices/cartSlice';
 import Header from './layout/Header';
 import CategoryList from './components/CategoryList';
@@ -14,8 +13,6 @@ const App = () => {
     (state) => state.categories.selectedCategory
   );
 
-  const { data: categories } = useGetCategoriesQuery();
-
   useEffect(() => {
     const savedCategory = localStorage.getItem('selectedCategory');
     if (savedCategory) dispatch(setCategory(savedCategory));
@@ -23,15 +20,10 @@ const App = () => {
     dispatch(loadCart());
   }, [dispatch]);
 
-  const handleCategorySelect = useCallback(
-    (category) => dispatch(setCategory(category)),
-    [dispatch]
-  );
-
   return (
     <div className="min-h-screen bg-gray-100">
       <Header />
-      <CategoryList onSelect={handleCategorySelect} categories={categories} />
+      <CategoryList />
       <ProductList category={selectedCategory} />
       <Cart />
     </div>
